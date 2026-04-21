@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>AsiaBank — Управление стажёрами</title>
+    <title>AsiaBank — Управление стажёрами (демо)</title>
     <style>
-        /* ========== БАЗОВЫЕ СТИЛИ (те же, что были, можно оставить без изменений) ========== */
         * {
             margin: 0;
             padding: 0;
@@ -141,7 +140,7 @@
         .content { flex: 3; min-width: 300px; background-color: white; border-radius: 10px; padding: 25px; box-shadow: 0 3px 10px rgba(0,0,0,0.08); }
         .nav-menu { list-style: none; }
         .nav-menu li { margin-bottom: 15px; }
-        .nav-menu a { display: block; padding: 12px 15px; background-color: #f8f9fa; border-radius: 6px; text-decoration: none; color: #2c3e50; font-weight: 500; transition: all 0.3s ease; border-left: 4px solid transparent; }
+        .nav-menu a { display: block; padding: 12px 15px; background-color: #f8f9fa; border-radius: 6px; text-decoration: none; color: #2c3e50; font-weight: 500; transition: all 0.3s ease; border-left: 4px solid transparent; cursor: pointer; }
         .nav-menu a:hover { background-color: #e9f7fe; border-left: 4px solid #3498db; transform: translateX(5px); }
         .nav-menu a.active { background-color: #e9f7fe; border-left: 4px solid #3498db; color: #2980b9; }
         .section-title { color: #2c3e50; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #f0f0f0; font-size: 1.8rem; }
@@ -265,12 +264,12 @@
             <div class="sidebar">
                 <h3 class="section-title">Навигация</h3>
                 <ul class="nav-menu">
-                    <li><a href="#trainees" onclick="showSection('trainees')">Стажёры</a></li>
-                    <li><a href="#training" onclick="showSection('training')">Обучение</a></li>
-                    <li><a href="#certification" onclick="showSection('certification')">Аттестация</a></li>
-                    <li><a href="#mentors" onclick="showSection('mentors')">Наставники</a></li>
-                    <li><a href="#reports" onclick="showSection('reports')">Отчёты</a></li>
-                    <li class="admin-only"><a href="#settings" onclick="showSection('settings')">Настройки</a></li>
+                    <li><a onclick="showSection('trainees')">Стажёры</a></li>
+                    <li><a onclick="showSection('training')">Обучение</a></li>
+                    <li><a onclick="showSection('certification')">Аттестация</a></li>
+                    <li><a onclick="showSection('mentors')">Наставники</a></li>
+                    <li><a onclick="showSection('reports')">Отчёты</a></li>
+                    <li class="admin-only"><a onclick="showSection('settings')">Настройки</a></li>
                 </ul>
                 <div class="stats">
                     <div class="stat-card">
@@ -398,16 +397,100 @@
 </div>
 
 <script>
-    // ==================== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ====================
-    let currentRole = null;          // 'admin' или 'user'
-    let traineesData = [];           // стажёры из БД
-    let mentorsData = [];            // наставники из БД
-    let certificationsData = [];     // аттестации из БД
-    let coursesList = [];            // список курсов из БД (обучающие_блоки)
-    let trainingsData = [];          // данные прохождения обучения (для отчётов)
+    // ==================== ЛОКАЛЬНАЯ БАЗА ДАННЫХ (localStorage) ====================
+    let currentRole = null;
+    let traineesData = [];
+    let mentorsData = [];
+    let certificationsData = [];
+    let coursesList = [];
+    let trainingsData = []; // { intern_id, block_name, status }
     let currentFilters = { id: '', fullName: '', startDate: '', mentor: '', status: '' };
 
-    // ==================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ====================
+    // Инициализация демо-данных
+    function initDemoData() {
+        if (!localStorage.getItem('asiabank_mentors')) {
+            mentorsData = [
+                { id_наставника: 1, ФИО: "Елена Васильева", Email: "e.vasilyeva@asiabank.ru", Контактный_телефон: "+7 (495) 123-45-67" },
+                { id_наставника: 2, ФИО: "Дмитрий Козлов", Email: "d.kozlov@asiabank.ru", Контактный_телефон: "+7 (495) 234-56-78" },
+                { id_наставника: 3, ФИО: "Анна Смирнова", Email: "a.smirnova@asiabank.ru", Контактный_телефон: "+7 (495) 345-67-89" }
+            ];
+            localStorage.setItem('asiabank_mentors', JSON.stringify(mentorsData));
+        } else {
+            mentorsData = JSON.parse(localStorage.getItem('asiabank_mentors'));
+        }
+
+        if (!localStorage.getItem('asiabank_trainees')) {
+            traineesData = [
+                { id_стажера: 101, ФИО: "Иванов Иван Иванович", Дата_начала_стажировки: "2025-01-15", id_наставника: 1, примечания: "Хорошие успехи", attestations: [] },
+                { id_стажера: 102, ФИО: "Петрова Мария Сергеевна", Дата_начала_стажировки: "2025-02-01", id_наставника: 2, примечания: "Требует внимания к деталям", attestations: [] },
+                { id_стажера: 103, ФИО: "Сидоров Алексей Викторович", Дата_начала_стажировки: "2025-01-20", id_наставника: 1, примечания: "Ответственный", attestations: [] },
+                { id_стажера: 104, ФИО: "Кузнецова Ольга Андреевна", Дата_начала_стажировки: "2025-03-10", id_наставника: 3, примечания: "Быстро обучается", attestations: [] }
+            ];
+            localStorage.setItem('asiabank_trainees', JSON.stringify(traineesData));
+        } else {
+            traineesData = JSON.parse(localStorage.getItem('asiabank_trainees'));
+        }
+
+        if (!localStorage.getItem('asiabank_certifications')) {
+            certificationsData = [
+                { id_аттестации: 201, id_стажера: 101, комментарий: "Основы банковского дела", Дата: "2025-02-20", Результат: "сдал" },
+                { id_аттестации: 202, id_стажера: 101, комментарий: "Кредитные продукты", Дата: "2025-03-25", Результат: "сдал" },
+                { id_аттестации: 203, id_стажера: 102, комментарий: "Основы банковского дела", Дата: "2025-02-28", Результат: "не сдал" },
+                { id_аттестации: 204, id_стажера: 103, комментарий: "Кредитные продукты", Дата: "2025-03-15", Результат: "сдал" }
+            ];
+            localStorage.setItem('asiabank_certifications', JSON.stringify(certificationsData));
+        } else {
+            certificationsData = JSON.parse(localStorage.getItem('asiabank_certifications'));
+        }
+
+        if (!localStorage.getItem('asiabank_courses')) {
+            coursesList = [
+                { id: 1, name: "Введение в банковское дело" },
+                { id: 2, name: "Кредитный анализ" },
+                { id: 3, name: "Работа с клиентами" },
+                { id: 4, name: "Комплаенс и ПОД/ФТ" }
+            ];
+            localStorage.setItem('asiabank_courses', JSON.stringify(coursesList));
+        } else {
+            coursesList = JSON.parse(localStorage.getItem('asiabank_courses'));
+        }
+
+        if (!localStorage.getItem('asiabank_trainings')) {
+            trainingsData = [
+                { intern_id: 101, block_name: "Введение в банковское дело", status: "завершено" },
+                { intern_id: 101, block_name: "Кредитный анализ", status: "завершено" },
+                { intern_id: 101, block_name: "Работа с клиентами", status: "в процессе" },
+                { intern_id: 102, block_name: "Введение в банковское дело", status: "в процессе" },
+                { intern_id: 102, block_name: "Кредитный анализ", status: "не начат" },
+                { intern_id: 103, block_name: "Введение в банковское дело", status: "завершено" },
+                { intern_id: 103, block_name: "Кредитный анализ", status: "в процессе" },
+                { intern_id: 104, block_name: "Введение в банковское дело", status: "не начат" }
+            ];
+            localStorage.setItem('asiabank_trainings', JSON.stringify(trainingsData));
+        } else {
+            trainingsData = JSON.parse(localStorage.getItem('asiabank_trainings'));
+        }
+
+        // Синхронизация аттестаций внутри стажёров для удобства
+        syncAttestationsToTrainees();
+    }
+
+    function syncAttestationsToTrainees() {
+        traineesData.forEach(t => {
+            t.attestations = certificationsData.filter(c => c.id_стажера === t.id_стажера).sort((a,b)=>new Date(a.Дата)-new Date(b.Дата));
+        });
+    }
+
+    function saveAllToLocalStorage() {
+        localStorage.setItem('asiabank_mentors', JSON.stringify(mentorsData));
+        localStorage.setItem('asiabank_trainees', JSON.stringify(traineesData));
+        localStorage.setItem('asiabank_certifications', JSON.stringify(certificationsData));
+        localStorage.setItem('asiabank_courses', JSON.stringify(coursesList));
+        localStorage.setItem('asiabank_trainings', JSON.stringify(trainingsData));
+        syncAttestationsToTrainees();
+    }
+
+    // Вспомогательные функции
     function formatDateForDisplay(dateStr) {
         if (!dateStr) return '';
         const [y, m, d] = dateStr.split('-');
@@ -421,7 +504,6 @@
         return fullName;
     }
 
-    // Определение статуса стажёра на основе аттестаций (последняя)
     function getTraineeStatus(trainee) {
         if (trainee.attestations && trainee.attestations.length > 0) {
             const last = trainee.attestations[trainee.attestations.length - 1];
@@ -438,89 +520,27 @@
         return '#3498db';
     }
 
-    // ==================== ЗАГРУЗКА ДАННЫХ ИЗ API ====================
-    async function loadTrainees() {
-        try {
-            const response = await fetch('api/get_trainees.php');
-            traineesData = await response.json();
-            // Дополнительно для каждого стажёра подгружаем аттестации (они уже приходят из get_trainees.php)
-            renderTrainees();
-            updateCounters();
-            if (!document.getElementById('reports').classList.contains('hidden')) renderReports();
-            if (!document.getElementById('training').classList.contains('hidden')) loadTrainingData();
-        } catch (error) {
-            console.error('Ошибка загрузки стажёров:', error);
-        }
+    // ==================== CRUD ОПЕРАЦИИ ====================
+    function refreshAllUI() {
+        renderTrainees();
+        renderMentorsTable();
+        renderCertificationTable();
+        renderTrainingTable();
+        renderReports();
+        renderSettingsCourses();
+        updateCounters();
     }
 
-    async function loadMentors() {
-        try {
-            const response = await fetch('api/get_mentors.php');
-            mentorsData = await response.json();
-            renderMentorsTable();
-        } catch (error) {
-            console.error('Ошибка загрузки наставников:', error);
-        }
+    function updateCounters() {
+        document.getElementById('traineesCount').innerText = traineesData.length;
+        const active = trainingsData.filter(t => t.status === 'в процессе').length;
+        document.getElementById('activeTrainings').innerText = active;
     }
 
-    async function loadCertifications() {
-        try {
-            const response = await fetch('api/get_certifications.php');
-            certificationsData = await response.json();
-            renderCertificationTable();
-        } catch (error) {
-            console.error('Ошибка загрузки аттестаций:', error);
-        }
-    }
-
-    async function loadCourses() {
-        try {
-            const response = await fetch('api/get_courses.php');
-            coursesList = await response.json();
-            renderSettingsCourses();
-            // После загрузки курсов обновляем отчёты и обучение, если нужно
-            if (!document.getElementById('training').classList.contains('hidden')) loadTrainingData();
-            if (!document.getElementById('reports').classList.contains('hidden')) renderReports();
-        } catch (error) {
-            console.error('Ошибка загрузки курсов:', error);
-        }
-    }
-
-    // Загрузка прохождения обучения (для раздела "Обучение")
-    async function loadTrainingData() {
-        try {
-            const response = await fetch('api/get_data.php');
-            trainingsData = await response.json();
-            renderTrainingTable();
-        } catch (error) {
-            console.error('Ошибка загрузки обучения:', error);
-        }
-    }
-
-    async function loadStats() {
-        try {
-            const response = await fetch('api/get_stats.php');
-            const stats = await response.json();
-            document.getElementById('traineesCount').textContent = stats.trainees;
-            document.getElementById('activeTrainings').textContent = stats.activeTrainings;
-        } catch (error) {
-            console.error('Ошибка загрузки статистики:', error);
-        }
-    }
-
-    async function refreshAll() {
-        await loadTrainees();
-        await loadMentors();
-        await loadCertifications();
-        await loadTrainingData();
-        await loadStats();
-        await loadCourses();
-    }
-
-    // ==================== СТАЖЁРЫ (CRUD через API) ====================
     function filterTrainees(trainees) {
         return trainees.filter(t => {
-            const mentorName = t.mentor || (t.mentorId ? (mentorsData.find(m => m.id_наставника == t.mentorId)?.ФИО || '') : '');
+            const mentor = mentorsData.find(m => m.id_наставника === t.id_наставника);
+            const mentorName = mentor ? mentor.ФИО : '';
             return (!currentFilters.id || t.id_стажера.toString().includes(currentFilters.id)) &&
                    (!currentFilters.fullName || t.ФИО.toLowerCase().includes(currentFilters.fullName.toLowerCase())) &&
                    (!currentFilters.startDate || formatDateForDisplay(t.Дата_начала_стажировки).includes(currentFilters.startDate)) &&
@@ -535,11 +555,11 @@
         tbody.innerHTML = '';
         const filtered = filterTrainees(traineesData);
         filtered.forEach(t => {
-            const mentorName = t.mentor || (t.mentorId ? mentorsData.find(m => m.id_наставника == t.mentorId)?.ФИО : '');
+            const mentor = mentorsData.find(m => m.id_наставника === t.id_наставника);
+            const mentorName = mentor ? mentor.ФИО : '';
             let actionsHtml = '';
             if (currentRole === 'admin') {
-                actionsHtml = `<button class="btn btn-primary btn-sm" onclick="openEditModal(${t.id_стажера})">Просмотр</button>
-                               <button class="btn btn-warning btn-sm" onclick="openEditModal(${t.id_стажера})">Редакт.</button>
+                actionsHtml = `<button class="btn btn-primary btn-sm" onclick="openEditModal(${t.id_стажера})">Редакт.</button>
                                <button class="btn btn-danger btn-sm" onclick="deleteTrainee(${t.id_стажера})">Удалить</button>`;
             }
             const tr = document.createElement('tr');
@@ -578,106 +598,6 @@
         document.getElementById('filterPanel').classList.toggle('hidden');
     }
 
-    async function saveNewTrainee() {
-        if (!checkAdmin()) return;
-        const fullName = document.getElementById('traineeName').value.trim();
-        const startDate = document.getElementById('startDate').value;
-        const mentorId = document.getElementById('mentorSelect').value;
-        const notes = document.getElementById('traineeNotes').value;
-        if (!fullName || !startDate) {
-            alert('Заполните ФИО и дату начала');
-            return;
-        }
-        try {
-            const response = await fetch('api/add_trainee.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ fullName, startDate, mentorId, notes })
-            });
-            const result = await response.json();
-            if (result.success) {
-                alert('Стажёр добавлен');
-                hideAddForm();
-                await refreshAll();
-            } else {
-                alert('Ошибка: ' + result.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при добавлении');
-        }
-    }
-
-    async function deleteTrainee(id) {
-        if (!checkAdmin()) return;
-        if (!confirm('Удалить стажёра?')) return;
-        try {
-            const response = await fetch('api/delete_trainee.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id })
-            });
-            const result = await response.json();
-            if (result.success) {
-                await refreshAll();
-            } else {
-                alert('Ошибка: ' + result.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при удалении');
-        }
-    }
-
-    function openEditModal(id) {
-        const trainee = traineesData.find(t => t.id_стажера == id);
-        if (!trainee) return;
-        document.getElementById('editId').value = trainee.id_стажера;
-        document.getElementById('editFullName').value = trainee.ФИО;
-        document.getElementById('editStartDate').value = trainee.Дата_начала_стажировки;
-        const mentorSelect = document.getElementById('editMentor');
-        mentorSelect.innerHTML = '';
-        mentorsData.forEach(m => {
-            const option = document.createElement('option');
-            option.value = m.id_наставника;
-            option.textContent = m.ФИО;
-            if (trainee.id_наставника == m.id_наставника) option.selected = true;
-            mentorSelect.appendChild(option);
-        });
-        document.getElementById('editNotes').value = trainee.примечания || '';
-        document.getElementById('traineeModal').classList.remove('hidden');
-    }
-
-    async function saveTraineeFromModal() {
-        if (!checkAdmin()) return;
-        const id = document.getElementById('editId').value;
-        const fullName = document.getElementById('editFullName').value;
-        const startDate = document.getElementById('editStartDate').value;
-        const mentorId = document.getElementById('editMentor').value;
-        const notes = document.getElementById('editNotes').value;
-        try {
-            const response = await fetch('api/update_trainee.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id, fullName, startDate, mentorId, notes })
-            });
-            const result = await response.json();
-            if (result.success) {
-                closeModal();
-                await refreshAll();
-            } else {
-                alert('Ошибка: ' + result.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при обновлении');
-        }
-    }
-
-    function closeModal() {
-        document.getElementById('traineeModal').classList.add('hidden');
-    }
-
     function showAddForm() {
         if (!checkAdmin()) return;
         const mentorSelect = document.getElementById('mentorSelect');
@@ -698,73 +618,93 @@
         document.getElementById('traineeNotes').value = '';
     }
 
-    // ==================== НАСТАВНИКИ ====================
-    async function addMentor() {
+    function saveNewTrainee() {
         if (!checkAdmin()) return;
-        const name = document.getElementById('newMentorName').value.trim();
-        const email = document.getElementById('newMentorEmail').value.trim();
-        const phone = document.getElementById('newMentorPhone').value.trim();
-        if (!name) {
-            alert('Введите ФИО');
+        const fullName = document.getElementById('traineeName').value.trim();
+        const startDate = document.getElementById('startDate').value;
+        const mentorId = parseInt(document.getElementById('mentorSelect').value);
+        const notes = document.getElementById('traineeNotes').value;
+        if (!fullName || !startDate) {
+            alert('Заполните ФИО и дату начала');
             return;
         }
-        try {
-            const response = await fetch('api/add_mentor.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, email, phone })
-            });
-            const result = await response.json();
-            if (result.success) {
-                hideAddMentorForm();
-                await loadMentors();
-            } else {
-                alert('Ошибка: ' + result.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при добавлении наставника');
-        }
+        const newId = Math.max(0, ...traineesData.map(t => t.id_стажера)) + 1;
+        traineesData.push({
+            id_стажера: newId,
+            ФИО: fullName,
+            Дата_начала_стажировки: startDate,
+            id_наставника: mentorId,
+            примечания: notes,
+            attestations: []
+        });
+        saveAllToLocalStorage();
+        hideAddForm();
+        refreshAllUI();
+        alert('Стажёр добавлен');
     }
 
-    async function deleteMentor(id) {
+    function deleteTrainee(id) {
         if (!checkAdmin()) return;
-        if (!confirm('Удалить наставника?')) return;
-        try {
-            const response = await fetch('api/delete_mentor.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id })
-            });
-            const result = await response.json();
-            if (result.success) {
-                await loadMentors();
-                await loadTrainees();
-            } else {
-                alert('Ошибка: ' + result.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при удалении');
+        if (!confirm('Удалить стажёра? Все связанные аттестации и обучение будут удалены.')) return;
+        traineesData = traineesData.filter(t => t.id_стажера !== id);
+        certificationsData = certificationsData.filter(c => c.id_стажера !== id);
+        trainingsData = trainingsData.filter(tr => tr.intern_id !== id);
+        saveAllToLocalStorage();
+        refreshAllUI();
+    }
+
+    function openEditModal(id) {
+        const trainee = traineesData.find(t => t.id_стажера === id);
+        if (!trainee) return;
+        document.getElementById('editId').value = trainee.id_стажера;
+        document.getElementById('editFullName').value = trainee.ФИО;
+        document.getElementById('editStartDate').value = trainee.Дата_начала_стажировки;
+        const mentorSelect = document.getElementById('editMentor');
+        mentorSelect.innerHTML = '';
+        mentorsData.forEach(m => {
+            const option = document.createElement('option');
+            option.value = m.id_наставника;
+            option.textContent = m.ФИО;
+            if (trainee.id_наставника === m.id_наставника) option.selected = true;
+            mentorSelect.appendChild(option);
+        });
+        document.getElementById('editNotes').value = trainee.примечания || '';
+        document.getElementById('traineeModal').classList.remove('hidden');
+    }
+
+    function saveTraineeFromModal() {
+        if (!checkAdmin()) return;
+        const id = parseInt(document.getElementById('editId').value);
+        const fullName = document.getElementById('editFullName').value;
+        const startDate = document.getElementById('editStartDate').value;
+        const mentorId = parseInt(document.getElementById('editMentor').value);
+        const notes = document.getElementById('editNotes').value;
+        const trainee = traineesData.find(t => t.id_стажера === id);
+        if (trainee) {
+            trainee.ФИО = fullName;
+            trainee.Дата_начала_стажировки = startDate;
+            trainee.id_наставника = mentorId;
+            trainee.примечания = notes;
+            saveAllToLocalStorage();
+            refreshAllUI();
+            closeModal();
         }
     }
 
+    function closeModal() {
+        document.getElementById('traineeModal').classList.add('hidden');
+    }
+
+    // Наставники
     function renderMentorsTable() {
         const tbody = document.getElementById('mentorsTableBody');
         if (!tbody) return;
         tbody.innerHTML = '';
         mentorsData.forEach(mentor => {
-            const count = traineesData.filter(t => t.id_наставника == mentor.id_наставника).length;
+            const count = traineesData.filter(t => t.id_наставника === mentor.id_наставника).length;
             const actions = currentRole === 'admin' ? `<button class="btn btn-danger btn-sm" onclick="deleteMentor(${mentor.id_наставника})">Удалить</button>` : '';
             const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${mentor.id_наставника}</td>
-                <td>${mentor.ФИО}</td>
-                <td>${mentor.Email || ''}</td>
-                <td>${mentor.Контактный_телефон || ''}</td>
-                <td>${count}</td>
-                <td>${actions}</td>
-            `;
+            tr.innerHTML = `<td>${mentor.id_наставника}</td><td>${mentor.ФИО}</td><td>${mentor.Email || ''}</td><td>${mentor.Контактный_телефон || ''}</td><td>${count}</td><td>${actions}</td>`;
             tbody.appendChild(tr);
         });
     }
@@ -781,73 +721,39 @@
         document.getElementById('newMentorPhone').value = '';
     }
 
-    // ==================== АТТЕСТАЦИЯ ====================
-    async function saveCertification() {
+    function addMentor() {
         if (!checkAdmin()) return;
-        const traineeId = document.getElementById('certTraineeSelect').value;
-        const theme = document.getElementById('certTheme').value.trim();
-        const date = document.getElementById('certDate').value;
-        const result = document.getElementById('certResult').value;
-        if (!traineeId || !theme || !date) {
-            alert('Заполните все поля');
-            return;
-        }
-        try {
-            const response = await fetch('api/add_certification.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ traineeId, theme, date, result })
-            });
-            const res = await response.json();
-            if (res.success) {
-                hideAddCertificationForm();
-                await loadCertifications();
-                await loadTrainees(); // обновим статусы
-            } else {
-                alert('Ошибка: ' + res.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при добавлении аттестации');
-        }
+        const name = document.getElementById('newMentorName').value.trim();
+        const email = document.getElementById('newMentorEmail').value.trim();
+        const phone = document.getElementById('newMentorPhone').value.trim();
+        if (!name) { alert('Введите ФИО'); return; }
+        const newId = Math.max(0, ...mentorsData.map(m => m.id_наставника)) + 1;
+        mentorsData.push({ id_наставника: newId, ФИО: name, Email: email, Контактный_телефон: phone });
+        saveAllToLocalStorage();
+        hideAddMentorForm();
+        refreshAllUI();
     }
 
-    async function deleteCertification(id) {
+    function deleteMentor(id) {
         if (!checkAdmin()) return;
-        if (!confirm('Удалить аттестацию?')) return;
-        try {
-            const response = await fetch('api/delete_certification.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id })
-            });
-            const result = await response.json();
-            if (result.success) {
-                await loadCertifications();
-                await loadTrainees();
-            } else {
-                alert('Ошибка: ' + result.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при удалении');
-        }
+        if (!confirm('Удалить наставника? Стажёры останутся без наставника.')) return;
+        mentorsData = mentorsData.filter(m => m.id_наставника !== id);
+        traineesData.forEach(t => { if (t.id_наставника === id) t.id_наставника = null; });
+        saveAllToLocalStorage();
+        refreshAllUI();
     }
 
+    // Аттестации
     function renderCertificationTable() {
         const tbody = document.getElementById('certificationTableBody');
         if (!tbody) return;
         tbody.innerHTML = '';
         certificationsData.forEach(cert => {
+            const trainee = traineesData.find(t => t.id_стажера === cert.id_стажера);
+            const traineeName = trainee ? trainee.ФИО : 'Неизвестно';
             const actions = currentRole === 'admin' ? `<button class="btn btn-danger btn-sm" onclick="deleteCertification(${cert.id_аттестации})">Удалить</button>` : '';
             const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${cert.trainee_name}</td>
-                <td>${cert.комментарий || ''}</td>
-                <td>${formatDateForDisplay(cert.Дата)}</td>
-                <td>${cert.Результат}</td>
-                <td>${actions}</td>
-            `;
+            tr.innerHTML = `<td>${traineeName}</td><td>${cert.комментарий}</td><td>${formatDateForDisplay(cert.Дата)}</td><td>${cert.Результат}</td><td>${actions}</td>`;
             tbody.appendChild(tr);
         });
     }
@@ -871,25 +777,41 @@
         document.getElementById('certTheme').value = '';
     }
 
-    // ==================== ОБУЧЕНИЕ ====================
+    function saveCertification() {
+        if (!checkAdmin()) return;
+        const traineeId = parseInt(document.getElementById('certTraineeSelect').value);
+        const theme = document.getElementById('certTheme').value.trim();
+        const date = document.getElementById('certDate').value;
+        const result = document.getElementById('certResult').value;
+        if (!traineeId || !theme || !date) { alert('Заполните все поля'); return; }
+        const newId = Math.max(0, ...certificationsData.map(c => c.id_аттестации)) + 1;
+        certificationsData.push({ id_аттестации: newId, id_стажера: traineeId, комментарий: theme, Дата: date, Результат: result });
+        saveAllToLocalStorage();
+        hideAddCertificationForm();
+        refreshAllUI();
+    }
+
+    function deleteCertification(id) {
+        if (!checkAdmin()) return;
+        if (!confirm('Удалить аттестацию?')) return;
+        certificationsData = certificationsData.filter(c => c.id_аттестации !== id);
+        saveAllToLocalStorage();
+        refreshAllUI();
+    }
+
+    // Обучение
     function renderTrainingTable() {
         const container = document.getElementById('trainingDynamic');
         if (!container) return;
         container.innerHTML = '';
-        // Группируем по стажёрам
         const traineesMap = new Map();
         trainingsData.forEach(record => {
             if (!traineesMap.has(record.intern_id)) {
-                traineesMap.set(record.intern_id, {
-                    name: record.intern_name,
-                    courses: []
-                });
+                traineesMap.set(record.intern_id, { name: '', courses: [] });
             }
-            traineesMap.get(record.intern_id).courses.push({
-                name: record.block_name,
-                status: record.status,
-                order_id: record.order_id
-            });
+            const trainee = traineesData.find(t => t.id_стажера === record.intern_id);
+            if (trainee) traineesMap.get(record.intern_id).name = trainee.ФИО;
+            traineesMap.get(record.intern_id).courses.push({ name: record.block_name, status: record.status });
         });
         for (let [traineeId, trainee] of traineesMap.entries()) {
             const totalCourses = trainee.courses.length;
@@ -897,7 +819,7 @@
             const percentCompleted = totalCourses ? Math.round((completedCourses / totalCourses) * 100) : 0;
             let coursesHtml = '';
             trainee.courses.forEach(course => {
-                const progress = course.status === 'завершено' ? 100 : 0;
+                const progress = course.status === 'завершено' ? 100 : (course.status === 'в процессе' ? 50 : 0);
                 coursesHtml += `
                     <div class="course-item">
                         <span class="course-name">${course.name}</span>
@@ -907,13 +829,13 @@
                             ${currentRole === 'admin' ? `
                                 <button class="btn btn-sm btn-primary" onclick="changeCourseStatus(${traineeId}, '${course.name}', 'завершено')">Завершить</button>
                                 <button class="btn btn-sm btn-warning" onclick="changeCourseStatus(${traineeId}, '${course.name}', 'в процессе')">В процессе</button>
+                                <button class="btn btn-sm btn-secondary" onclick="changeCourseStatus(${traineeId}, '${course.name}', 'не начат')">Сбросить</button>
                             ` : ''}
                         </div>
                     </div>
                 `;
             });
             if (totalCourses === 0) coursesHtml = '<p><em>Курсы не назначены</em></p>';
-            // Назначение нового курса (админ)
             let assignBlock = '';
             if (currentRole === 'admin') {
                 assignBlock = `
@@ -943,76 +865,41 @@
         }
     }
 
-    async function changeCourseStatus(traineeId, courseName, status) {
+    function changeCourseStatus(traineeId, courseName, status) {
         if (!checkAdmin()) return;
-        const progress = status === 'завершено' ? 100 : 0;
-        try {
-            const response = await fetch('api/update_course_progress.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ traineeId, courseName, progress })
-            });
-            const result = await response.json();
-            if (result.success) {
-                await loadTrainingData();
-                await loadTrainees(); // обновить статусы
-            } else {
-                alert('Ошибка: ' + result.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при обновлении статуса курса');
-        }
+        const record = trainingsData.find(tr => tr.intern_id === traineeId && tr.block_name === courseName);
+        if (record) record.status = status;
+        saveAllToLocalStorage();
+        refreshAllUI();
     }
 
-    async function assignCourseToTrainee(traineeId) {
+    function assignCourseToTrainee(traineeId) {
         if (!checkAdmin()) return;
         const select = document.getElementById(`courseSelect_${traineeId}`);
         const courseName = select.value;
-        // Проверяем, не назначен ли уже
-        const already = trainingsData.some(rec => rec.intern_id == traineeId && rec.block_name === courseName);
-        if (already) {
+        if (trainingsData.some(tr => tr.intern_id === traineeId && tr.block_name === courseName)) {
             alert('Этот курс уже назначен стажёру');
             return;
         }
-        try {
-            const response = await fetch('api/update_course_progress.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ traineeId, courseName, progress: 0 })
-            });
-            const result = await response.json();
-            if (result.success) {
-                await loadTrainingData();
-            } else {
-                alert('Ошибка: ' + result.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при назначении курса');
-        }
+        trainingsData.push({ intern_id: traineeId, block_name: courseName, status: 'не начат' });
+        saveAllToLocalStorage();
+        refreshAllUI();
     }
 
-    // ==================== ОТЧЁТЫ ====================
-    async function renderReports() {
-        // Для отчётов используем данные traineesData и trainingsData
-        // Прогресс стажёров
+    // Отчёты
+    function renderReports() {
         const progressBody = document.getElementById('progressReportBody');
         progressBody.innerHTML = '';
         for (let trainee of traineesData) {
-            const traineeCourses = trainingsData.filter(t => t.intern_id == trainee.id_стажера);
-            const coursesWithProgress = traineeCourses.map(tc => ({
-                name: tc.block_name,
-                progress: tc.status === 'завершено' ? 100 : 0
-            }));
+            const traineeCourses = trainingsData.filter(t => t.intern_id === trainee.id_стажера);
+            const coursesWithProgress = traineeCourses.map(tc => ({ name: tc.block_name, progress: tc.status === 'завершено' ? 100 : (tc.status === 'в процессе' ? 50 : 0) }));
             const avg = coursesWithProgress.length ? Math.round(coursesWithProgress.reduce((acc, c) => acc + c.progress, 0) / coursesWithProgress.length) : 0;
-            const lastAtt = (trainee.attestations && trainee.attestations.length) ? trainee.attestations[trainee.attestations.length-1].комментарий + ' (' + trainee.attestations[trainee.attestations.length-1].Результат + ')' : 'нет';
+            const lastAtt = (trainee.attestations && trainee.attestations.length) ? `${trainee.attestations[trainee.attestations.length-1].комментарий} (${trainee.attestations[trainee.attestations.length-1].Результат})` : 'нет';
             progressBody.innerHTML += `<tr><td>${trainee.ФИО}</td><td>${coursesWithProgress.map(c => `${c.name} (${c.progress}%)`).join(', ') || 'нет'}</td><td>${avg}%</td><td>${lastAtt}</td></tr>`;
         }
-        // Средний % по курсам
         const courseStats = {};
         trainingsData.forEach(rec => {
-            const progress = rec.status === 'завершено' ? 100 : 0;
+            const progress = rec.status === 'завершено' ? 100 : (rec.status === 'в процессе' ? 50 : 0);
             if (!courseStats[rec.block_name]) courseStats[rec.block_name] = { sum: 0, count: 0 };
             courseStats[rec.block_name].sum += progress;
             courseStats[rec.block_name].count++;
@@ -1023,10 +910,10 @@
             const avg = stat.count ? Math.round(stat.sum / stat.count) : 0;
             tbodyCourses.innerHTML += `<tr><td>${name}</td><td>${avg}%</td></tr>`;
         }
-        // Статистика по наставникам
         const mentorStats = {};
         traineesData.forEach(t => {
-            const mentorName = t.mentor || (t.id_наставника ? (mentorsData.find(m => m.id_наставника == t.id_наставника)?.ФИО || 'Не назначен') : 'Не назначен');
+            const mentor = mentorsData.find(m => m.id_наставника === t.id_наставника);
+            const mentorName = mentor ? mentor.ФИО : 'Не назначен';
             mentorStats[mentorName] = (mentorStats[mentorName] || 0) + 1;
         });
         const tbodyMentors = document.getElementById('mentorsStatsBody');
@@ -1036,7 +923,7 @@
         }
     }
 
-    // ==================== НАСТРОЙКИ (КУРСЫ) ====================
+    // Настройки курсов
     function renderSettingsCourses() {
         const container = document.getElementById('coursesSettings');
         if (!container) return;
@@ -1052,98 +939,50 @@
         });
     }
 
-    async function updateCourseName(id, newName) {
+    function updateCourseName(id, newName) {
         if (!checkAdmin()) return;
         if (!newName.trim()) return;
-        try {
-            const response = await fetch('api/update_course.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id, name: newName, description: '', duration: 0, level: 'Начальный' })
-            });
-            const result = await response.json();
-            if (result.success) {
-                await loadCourses();
-                await loadTrainingData();
-            } else {
-                alert('Ошибка: ' + result.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при обновлении курса');
-        }
+        const course = coursesList.find(c => c.id === id);
+        if (course) course.name = newName.trim();
+        saveAllToLocalStorage();
+        renderSettingsCourses();
+        refreshAllUI();
     }
 
-    async function deleteCourse(id) {
+    function deleteCourse(id) {
         if (!checkAdmin()) return;
-        if (!confirm('Удалить курс?')) return;
-        try {
-            const response = await fetch('api/delete_course.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id })
-            });
-            const result = await response.json();
-            if (result.success) {
-                await loadCourses();
-                await loadTrainingData();
-            } else {
-                alert('Ошибка: ' + result.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при удалении курса');
+        if (!confirm('Удалить курс? Все назначения этого курса стажёрам будут удалены.')) return;
+        const course = coursesList.find(c => c.id === id);
+        if (course) {
+            trainingsData = trainingsData.filter(tr => tr.block_name !== course.name);
+            coursesList = coursesList.filter(c => c.id !== id);
+            saveAllToLocalStorage();
+            refreshAllUI();
         }
     }
 
-    async function addCourse() {
+    function addCourse() {
         if (!checkAdmin()) return;
         const name = document.getElementById('newCourseName').value.trim();
-        if (!name) {
-            alert('Введите название курса');
-            return;
-        }
-        try {
-            const response = await fetch('api/add_course.php', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, description: '', duration: 0, level: 'Начальный' })
-            });
-            const result = await response.json();
-            if (result.success) {
-                document.getElementById('newCourseName').value = '';
-                await loadCourses();
-            } else {
-                alert('Ошибка: ' + result.error);
-            }
-        } catch (error) {
-            console.error(error);
-            alert('Ошибка при добавлении курса');
-        }
+        if (!name) { alert('Введите название курса'); return; }
+        const newId = Math.max(0, ...coursesList.map(c => c.id)) + 1;
+        coursesList.push({ id: newId, name: name });
+        saveAllToLocalStorage();
+        document.getElementById('newCourseName').value = '';
+        refreshAllUI();
     }
 
-    // ==================== ЭКСПОРТ CSV ====================
+    // Экспорт CSV
     function exportToCSV() {
-        if (traineesData.length === 0) {
-            alert('Нет данных для экспорта');
-            return;
-        }
+        if (traineesData.length === 0) { alert('Нет данных для экспорта'); return; }
         const headers = ['ID', 'ФИО', 'Дата начала', 'Наставник', 'Статус', 'Примечания', 'Курсы', 'Аттестации'];
         const rows = traineesData.map(t => {
-            const mentorName = t.mentor || (t.id_наставника ? mentorsData.find(m => m.id_наставника == t.id_наставника)?.ФИО : '');
-            const traineeCourses = trainingsData.filter(rec => rec.intern_id == t.id_стажера);
-            const coursesStr = traineeCourses.map(c => `${c.block_name} (${c.status === 'завершено' ? 100 : 0}%)`).join('; ');
+            const mentor = mentorsData.find(m => m.id_наставника === t.id_наставника);
+            const mentorName = mentor ? mentor.ФИО : '';
+            const traineeCourses = trainingsData.filter(rec => rec.intern_id === t.id_стажера);
+            const coursesStr = traineeCourses.map(c => `${c.block_name} (${c.status === 'завершено' ? 100 : (c.status === 'в процессе' ? 50 : 0)}%)`).join('; ');
             const attStr = (t.attestations || []).map(a => `${a.комментарий} ${formatDateForDisplay(a.Дата)} ${a.Результат}`).join('; ');
-            return [
-                t.id_стажера,
-                t.ФИО,
-                formatDateForDisplay(t.Дата_начала_стажировки),
-                mentorName,
-                getTraineeStatus(t),
-                t.примечания || '',
-                coursesStr,
-                attStr
-            ];
+            return [t.id_стажера, t.ФИО, formatDateForDisplay(t.Дата_начала_стажировки), mentorName, getTraineeStatus(t), t.примечания || '', coursesStr, attStr];
         });
         let csv = headers.join(';') + '\n';
         rows.forEach(r => csv += r.join(';') + '\n');
@@ -1158,34 +997,31 @@
         URL.revokeObjectURL(url);
     }
 
-    // ==================== НАВИГАЦИЯ ====================
+    // Навигация и авторизация
     function showSection(sectionId) {
         const sections = document.querySelectorAll('.section');
         sections.forEach(section => section.classList.add('hidden'));
         document.getElementById(sectionId).classList.remove('hidden');
-        switch (sectionId) {
-            case 'trainees': loadTrainees(); break;
-            case 'training': loadTrainingData(); break;
-            case 'certification': loadCertifications(); break;
-            case 'mentors': loadMentors(); break;
-            case 'reports': renderReports(); break;
-            case 'settings': loadCourses(); break;
-        }
+        if (sectionId === 'trainees') renderTrainees();
+        else if (sectionId === 'training') renderTrainingTable();
+        else if (sectionId === 'certification') renderCertificationTable();
+        else if (sectionId === 'mentors') renderMentorsTable();
+        else if (sectionId === 'reports') renderReports();
+        else if (sectionId === 'settings') renderSettingsCourses();
         const navLinks = document.querySelectorAll('.nav-menu a');
         navLinks.forEach(link => {
             link.classList.remove('active');
-            if (link.getAttribute('href') === `#${sectionId}`) link.classList.add('active');
+            if (link.getAttribute('onclick')?.includes(sectionId)) link.classList.add('active');
         });
     }
 
-    // ==================== АВТОРИЗАЦИЯ ====================
     function showUserLogin() {
         currentRole = 'user';
         sessionStorage.setItem('currentRole', 'user');
         document.getElementById('loginOverlay').style.display = 'none';
         document.getElementById('appContainer').style.display = 'block';
         applyRoleToUI();
-        refreshAll();
+        refreshAllUI();
         showSection('trainees');
     }
 
@@ -1202,7 +1038,7 @@
             document.getElementById('loginOverlay').style.display = 'none';
             document.getElementById('appContainer').style.display = 'block';
             applyRoleToUI();
-            refreshAll();
+            refreshAllUI();
             showSection('trainees');
         } else {
             document.getElementById('loginError').innerText = 'Неверный логин или пароль';
@@ -1225,18 +1061,12 @@
     }
 
     function checkAdmin() {
-        if (currentRole !== 'admin') {
-            alert('Недостаточно прав');
-            return false;
-        }
+        if (currentRole !== 'admin') { alert('Недостаточно прав'); return false; }
         return true;
     }
 
-    function updateCounters() {
-        loadStats(); // просто перезагружаем статистику
-    }
-
-    // ==================== ИНИЦИАЛИЗАЦИЯ ====================
+    // Инициализация
+    initDemoData();
     document.addEventListener('DOMContentLoaded', () => {
         const savedRole = sessionStorage.getItem('currentRole');
         if (savedRole) {
@@ -1244,7 +1074,7 @@
             document.getElementById('loginOverlay').style.display = 'none';
             document.getElementById('appContainer').style.display = 'block';
             applyRoleToUI();
-            refreshAll();
+            refreshAllUI();
             showSection('trainees');
         }
     });
